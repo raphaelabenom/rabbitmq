@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "telegram_assistant": "./src/agents/graph.py:graph"
+  },
+  "env": ".env"
+}
