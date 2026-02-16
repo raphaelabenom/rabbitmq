@@ -1,20 +1,9 @@
-import os
 import time
 from typing import Any
 
 import requests
-from dotenv import load_dotenv
-
 from src.core.rabbitmq.publisher import RabbitMQPublisher
-
-load_dotenv()
-
-
-def _get_bot_token() -> str:
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    if not token:
-        raise ValueError("O token do bot do Telegram não está definido.")
-    return token
+from src.core.settings import get_settings
 
 
 def _build_queue_payload(update: dict[str, Any]) -> dict[str, Any] | None:
@@ -38,8 +27,12 @@ def _build_queue_payload(update: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def fetch_updates(offset: int | None, timeout: int = 30) -> list[dict[str, Any]]:
-    token = _get_bot_token()
+    token = get_settings().TELEGRAM_BOT_TOKEN
+    if not token:
+        raise Exception("TELEGRAM_BOT_TOKEN não configurado no .env")
+
     endpoint = f"https://api.telegram.org/bot{token}/getUpdates"
+
     payload: dict[str, Any] = {"timeout": timeout}
     if offset is not None:
         payload["offset"] = offset
@@ -55,6 +48,7 @@ def fetch_updates(offset: int | None, timeout: int = 30) -> list[dict[str, Any]]
     result = data.get("result", [])
     if not isinstance(result, list):
         return []
+
     return result
 
 
@@ -63,18 +57,24 @@ def process_updates_once(
 ) -> int | None:
     updates = fetch_updates(
         offset=offset,
-        timeout=int(os.getenv("TELEGRAM_POLLING_TIMEOUT", "30")),
+        timeout=30,
     )
     next_offset = offset
 
     for update in updates:
         update_id = update.get("update_id")
-        if isinstance(update_id, int):
-            next_offset = update_id + 1
+        if not isinstance(update_id, int):
+            continue
 
         payload = _build_queue_payload(update)
-        if payload:
-            publisher.send_message(payload)
+
+        if payload is None:
+            next_offset = update_id + 1
+            continue
+
+        publisher.send_message(payload)
+        print(f"Mensagem enviada para a fila: {payload}")
+        next_offset = update_id + 1
 
     return next_offset
 
@@ -83,7 +83,6 @@ def run_polling() -> None:
     publisher = RabbitMQPublisher()
     offset: int | None = None
     print("Iniciando Telegram polling... (Ctrl+C para sair)")
-
     while True:
         try:
             offset = process_updates_once(offset, publisher)

@@ -1,20 +1,15 @@
-import os
-
 import pika
-from dotenv import load_dotenv
-
 from src.core.rabbitmq.callback import callback
-
-load_dotenv()
+from src.core.settings import get_settings
 
 
 class RabbitMQConsumer:
     def __init__(self) -> None:
-        self.__host = os.getenv("RABBITMQ_HOST")
-        self.__port = os.getenv("RABBITMQ_PORT")
-        self.__username = os.getenv("RABBITMQ_USERNAME")
-        self.__password = os.getenv("RABBITMQ_PASSWORD")
-        self.__queue = os.getenv("RABBITMQ_QUEUE")
+        self.__host = get_settings().RABBITMQ_HOST
+        self.__port = get_settings().RABBITMQ_PORT
+        self.__username = get_settings().RABBITMQ_USERNAME
+        self.__password = get_settings().RABBITMQ_PASSWORD
+        self.__queue = get_settings().RABBITMQ_QUEUE
         self.__channel = self.create_channel()
 
     def create_channel(self):
@@ -42,7 +37,7 @@ class RabbitMQConsumer:
 
 # Quando não temos o bind da queue com o exchange, precisamos declarar a queue para que ela exista no RabbitMQ
 
-# channel.queue_bind(queue=self.__queue, exchange=os.getenv("RABBITMQ_EXCHANGE"))
+# channel.queue_bind(queue=self.__queue, exchange=get_settings().RABBITMQ_EXCHANGE)
 
 # DURABLE: Faz com que a fila seja persistente, ou seja, mesmo que o RabbitMQ seja reiniciado, a fila e as mensagens nela contidas não serão perdidas
 

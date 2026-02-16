@@ -37,7 +37,6 @@ class RabbitMQPublisher:
             properties=pika.BasicProperties(
                 content_type="application/json",
                 delivery_mode=2,
-                # Propriedade padrão do rabbitmq para mensagens persistentes
             ),
         )
         print(f"Mensagem enviada: {body}")

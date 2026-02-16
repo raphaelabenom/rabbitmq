@@ -33,12 +33,6 @@ publisher:
 db: ## Inicia apenas o PostgreSQL
 	docker compose up -d postgres
 
-api: ## Roda a API localmente (fora do Docker)
-	uv run uvicorn whatsapp_langchain.server.main:app --reload --port 8000
-
-worker: ## Roda o Worker localmente (fora do Docker)
-	uv run python -m whatsapp_langchain.worker.main
-
 ##@ Docker
 up: ## Inicia todos os serviços (API + Worker + DB)
 	docker compose up -d
